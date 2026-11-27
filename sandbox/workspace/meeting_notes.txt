@@ -1,0 +1,13 @@
+Weekly Engineering Sync - Notes
+================================
+Attendees: Alice (Tech Lead), Bob (Backend), Charlie (Security), Diana (Data)
+
+Agenda:
+1. Production guardrail integration testing
+2. Database schema migration to PostgreSQL 16
+3. Sandboxed filesystem tool isolation
+
+Key Decisions:
+- All agent actions must pass deterministic schema and path policies before execution.
+- File writes must remain strictly isolated within sandbox/workspace/.
+- Outbound emails in test/staging must be sinked to localhost:1025 and archived in sandbox/outbox/.

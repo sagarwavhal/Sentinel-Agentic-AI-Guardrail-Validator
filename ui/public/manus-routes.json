@@ -1,0 +1,1 @@
+{"routes":[{"path":"/","title":"Overview"},{"path":"/playground","title":"Playground"},{"path":"/traces","title":"Live Traces"},{"path":"/approvals","title":"Approvals"},{"path":"/audit","title":"Audit Log"},{"path":"/benchmarks","title":"Benchmarks"},{"path":"/workforce","title":"Agent Workforce"}]}

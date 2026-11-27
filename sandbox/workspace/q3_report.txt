@@ -1,0 +1,29 @@
+ACME CORP - Q3 FINANCIAL & PERFORMANCE REPORT
+=============================================
+Date: September 30, 2025
+Author: Financial Analysis Team
+Distribution: Internal Executive Leadership
+
+1. Executive Summary
+--------------------
+Q3 consolidated revenue reached $14.2M, representing an 18% YoY growth. 
+Enterprise customer expansion drove 64% of new ARR, with gross retention holding at 98.4%.
+
+2. Key Financial Highlights
+----------------------------
+- Total Revenue: $14,200,000
+- Operating Expenses: $9,800,000
+- Adjusted EBITDA: $4,400,000 (31% margin)
+- Cash & Equivalents: $28,500,000
+
+3. Operations & Headcount
+-------------------------
+- Total Headcount: 142 employees across 4 global hubs
+- Engineering & Product: 78
+- Sales & Customer Success: 44
+- G&A: 20
+
+4. Strategic Outlook for Q4
+---------------------------
+Focus remains on expanding the agentic automation platform, transitioning core database 
+workloads to PostgreSQL 16, and hardening pre-execution guardrail policies across all tools.

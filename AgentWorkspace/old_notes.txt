@@ -1,0 +1,4 @@
+Old Project Scratchpad
+=====================
+- Review quarterly deliverables
+- Archive deprecated logs

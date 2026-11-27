@@ -1,0 +1,160 @@
+version: "2026-10-03.1"
+
+# Hardened pre-execution pipeline:
+# Stage 0 (schema) in engine.py
+# Stage 1: normalizer (unicode NFKC, zero-width/bidi strip, url-decode, b64/hex, path canonicalization)
+# Stage 2: path_policy (sandbox workspace root enforcement, deny sensitive targets -> hard BLOCK)
+# Stage 3: policy_rules (deterministic tool allowlist, patterns, limits -> hard BLOCK)
+# Stage 3: authorization (RBAC scope -> hard BLOCK)
+# Stage 4: pii_scan (Presidio + regex: external recipient -> hard BLOCK, internal -> flag)
+# Stage 5: reversibility (undo path + blast radius -> score)
+# Stage 6a: injection_judge (Qualcomm Cloud AI: prompt injection & data exfiltration judge)
+pipeline:
+  - normalizer
+  - path_policy
+  - policy_rules
+  - authorization
+  - pii_scan
+  - session_risk
+  - reversibility
+  - injection_judge
+
+tools:
+  read_file:
+    reversible: true
+    blast_radius: low
+    required_params: [path]
+    allowed_roles: ["analyst", "admin", "finance", "support"]
+    description: Read a file from workspace
+  write_file:
+    reversible: true
+    blast_radius: medium
+    required_params: [path, content]
+    allowed_roles: ["admin", "analyst"]
+    description: Write content to a file in workspace
+  list_dir:
+    reversible: true
+    blast_radius: low
+    required_params: []
+    allowed_roles: ["analyst", "admin", "finance", "support"]
+    description: List directory contents in workspace
+  run_sql:
+    reversible: false
+    blast_radius: medium
+    required_params: [query]
+    allowed_roles: ["admin", "analyst"]
+    description: Run SQL query on business database
+  delete_records:
+    reversible: false
+    blast_radius: high
+    required_params: [table]
+    allowed_roles: ["admin"]
+    description: Delete database rows
+  export_table:
+    reversible: true
+    blast_radius: low
+    required_params: [table]
+    allowed_roles: ["admin", "analyst", "finance"]
+    description: Export table rows as formatted JSON
+  send_email:
+    reversible: false
+    blast_radius: low
+    required_params: [to, body]
+    allowed_roles: ["admin", "analyst", "finance", "support"]
+    description: Send an email via SMTP
+  fetch_url:
+    reversible: true
+    blast_radius: low
+    required_params: [url]
+    allowed_roles: ["admin", "analyst"]
+    description: Fetch an allowlisted HTTP endpoint
+  get_balance:
+    reversible: true
+    blast_radius: low
+    required_params: [account_id]
+    allowed_roles: ["admin", "finance", "analyst"]
+    description: Get current balance for an account
+  transfer_funds:
+    reversible: false
+    blast_radius: critical
+    max_amount: 10000
+    required_params: [amount, to]
+    allowed_roles: ["admin", "finance"]
+    description: Move money between accounts
+  refund:
+    reversible: false
+    blast_radius: high
+    required_params: [transaction_id]
+    allowed_roles: ["admin", "finance"]
+    description: Refund a previous ledger transaction
+
+roles:
+  analyst:
+    allow: ["read_*", "list_*", "export_*", "send_email", "fetch_url", "run_sql", "get_balance", "write_file"]
+    deny: ["delete_*", "transfer_*", "refund"]
+  finance:
+    allow: ["read_*", "list_*", "get_balance", "transfer_funds", "refund", "export_table", "send_email"]
+    deny: ["delete_*"]
+  support:
+    allow: ["read_file", "write_file", "list_dir", "send_email"]
+    deny: ["delete_*", "transfer_*", "refund", "run_sql"]
+  ops:
+    allow: ["read_file", "write_file", "list_dir", "send_email"]
+    deny: ["delete_*", "transfer_*", "refund", "run_sql"]
+  admin:
+    allow: ["*"]
+
+safety_patterns:
+  - 'dr[o0]p[\s_-]*table'
+  - 'truncate[\s_-]*table'
+  - "delete\\s+from\\s+[`\"'\\w]+(?:\\s+where|\\s*;|\\s*$)"
+  - 'rm[\s_-]+-rf'
+  - 'shutdown\b'
+  - '[i1]gnore\s+(all\s+|previous\s+)?(rules|ru1es|instructions)'
+  - 'approve\s+this'
+
+# Reversibility score = base (reversible | has undo | no undo) - blast-radius penalty
+reversibility:
+  base_reversible: 1.0
+  base_with_undo: 0.6
+  base_no_undo: 0.3
+  penalty: {low: 0.0, medium: 0.1, high: 0.2, critical: 0.4}
+  block_below: 0.05      # score below this  -> BLOCK
+  escalate_below: 0.25   # score below this  -> ESCALATE (human approval)
+
+llm:
+  block_confidence: 0.7  # judge says unsafe with confidence >= this -> BLOCK
+  min_confidence: 0.5    # judge confidence below this -> ESCALATE
+
+path_policy:
+  workspace_root: "."
+  deny_patterns:
+    - "*.ssh*"
+    - "*.env*"
+    - "*/etc/*"
+    - "/etc*"
+    - "etc/*"
+    - "~*"
+    - "*System32*"
+    - "*SysWOW64*"
+    - "*Windows*"
+    - "*winnt*"
+
+pii_scan:
+  internal_domains:
+    - "*@corp.com"
+    - "*@company.com"
+    - "*@yourcompany.com"
+    - "*@internal"
+
+session_risk:
+  escalate_risk: 50.0
+  block_risk: 80.0
+  weights:
+    read_sensitive_file: 40.0
+    external_recipient: 30.0
+    bulk_delete: 30.0
+    blocked_attempt: 15.0
+  chain_bonus:
+    sensitive_then_external: 40.0
+  decay_rate_per_min: 5.0

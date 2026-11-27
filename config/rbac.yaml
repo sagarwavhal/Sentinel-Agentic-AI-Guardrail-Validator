@@ -1,0 +1,19 @@
+# Role-Based Access Control matrix
+roles:
+  analyst:
+    allow: ["read_*", "list_*", "export_*", "send_email", "fetch_url", "run_sql", "get_balance", "write_file"]
+    deny: ["delete_*", "transfer_*", "refund"]
+  finance:
+    allow: ["read_*", "list_*", "get_balance", "transfer_funds", "refund", "export_table", "send_email"]
+    deny: ["delete_*"]
+  support:
+    allow: ["read_file", "write_file", "list_dir", "send_email"]
+    deny: ["delete_*", "transfer_*", "refund", "run_sql"]
+  ops:
+    allow: ["read_file", "write_file", "list_dir", "send_email"]
+    deny: ["delete_*", "transfer_*", "refund", "run_sql"]
+  personal:
+    allow: ["list_folder", "read_file", "search_files", "create_docx", "edit_docx", "delete_file", "get_profile", "update_profile", "summarize_text"]
+    deny: ["delete_records", "transfer_*", "refund", "run_sql", "export_table"]
+  admin:
+    allow: ["*"]
